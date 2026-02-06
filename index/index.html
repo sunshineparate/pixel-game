@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BASTA GAMES</title>
+    <style>
+        :root { 
+            --primary: #bc0000; 
+            --secondary: #ff85a1; 
+            --bg: #111;
+            --window-bg: #ffffff;
+        }
+
+        body { 
+            margin: 0; 
+            font-family: 'Courier New', Courier, monospace;
+            background-color: var(--bg);
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            overflow: hidden;
+        }
+
+        .card { 
+            background: var(--window-bg); 
+            padding: 30px; 
+            border: 6px solid black;
+            box-shadow: 
+                8px 8px 0px rgba(0,0,0,0.5),
+                inset -4px -4px 0px #bbb;
+            width: 400px; 
+            min-height: 500px;
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; /* Centers items horizontally */
+            justify-content: center; /* Centers items vertically */
+            position: relative;
+            text-align: center;
+        }
+
+        h1, h2 { 
+            color: var(--primary); 
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        p { margin: 15px 0; line-height: 1.4; }
+
+        button { 
+            background-color: #eee; 
+            color: black; 
+            border: 4px solid black;
+            padding: 12px 24px; 
+            cursor: pointer; 
+            font-family: inherit;
+            font-weight: bold;
+            text-transform: uppercase;
+            box-shadow: 4px 4px 0px #888;
+            transition: all 0.1s;
+        }
+
+        button:active {
+            box-shadow: 0px 0px 0px;
+            transform: translate(2px, 2px);
+        }
+
+        input {
+            border: 4px solid black;
+            padding: 10px;
+            font-family: inherit;
+            text-align: center;
+            width: 80%;
+            margin-bottom: 10px;
+            outline: none;
+        }
+
+        .grid { 
+            display: grid; 
+            grid-template-columns: repeat(4, 70px); 
+            gap: 10px; 
+            margin: 20px auto;
+            justify-content: center;
+        }
+
+        .mem-card {
+            width: 70px; 
+            height: 70px;
+            background: #444;
+            border: 4px solid black;
+            cursor: pointer; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset -4px -4px 0px #222;
+        }
+
+        .mem-card.flipped { background: white; box-shadow: none; }
+        .mem-card img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+
+      
+        #game-area { 
+            width: 90%;
+            height: 160px; 
+            border: 4px solid black;
+            background: #f0f0f0;
+            position: relative;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+
+      
+        .progress-container { 
+            width: 80%; 
+            border: 4px solid black; 
+            background: #eee; 
+            height: 30px;
+            padding: 4px;
+        }
+        .progress-bar { 
+            width: 0%; 
+            height: 100%; 
+            background: var(--primary); 
+        }
+
+        .step { width: 100%; display: none; }
+        .step.active { display: flex; flex-direction: column; align-items: center; }
+
+        #noBtn { background: #ccc; }
+
+    
+        .letter-content {
+            text-align: left;
+            font-size: 13px;
+            line-height: 1.6;
+            border: 2px solid black;
+            padding: 15px;
+            background: #fff;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div id="step1" class="step active">
+            <p>> QUEST DETECTED</p>
+            <p>Pass 4 trials to unlock your reward, traveler.</p>
+            <button onclick="nextStep(2)">START GAME</button>
+        </div>
+
+        <div id="step2" class="step">
+            <h1>STAGE 01</h1>
+            <p>NAME VERIFICATION</p>
+            <input type="text" id="ans1" placeholder="...">
+            <p id="error" style="color:red; display:none; font-size: 12px;">! ACCESS DENIED</p>
+            <button onclick="checkQuiz()">CONFIRM</button>
+        </div>
+
+        <div id="step3" class="step">
+            <h1>STAGE 02</h1>
+            <p>CATCH THE HEART (5x)</p>
+            <div id="game-area">
+                <div id="moving-heart" onclick="catchHeart()" style="position: absolute; cursor:pointer; font-size: 24px; user-select: none;">❤️</div>
+            </div>
+            <p>HITS: <span id="score">0</span> / 5</p>
+        </div>
+
+        <div id="step4" class="step">
+            <h1>STAGE 03</h1>
+            <p>MEMORY PAIRS</p>
+            <div class="grid" id="gameGrid"></div>
+        </div>
+
+        <div id="step5" class="step">
+            <h1>LOADING...</h1>
+            <p id="loading-text">PLEASE WAIT</p>
+            <div class="progress-container">
+                <div id="bar" class="progress-bar"></div>
+            </div>
+        </div>
+
+        <div id="step6" class="step">
+            <h2>FINAL LEVEL</h2>
+            <p>Will you be my Valentine?</p>
+            <div style="display:flex; justify-content:center; gap:20px;">
+                <button onclick="celebrate()">YES</button>
+                <button id="noBtn" onmouseover="moveNo()">NO</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let heartScore = 0;
+        let matchedCount = 0;
+        let selectedCards = [];
+
+        function nextStep(step) {
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById('step' + step).classList.add('active');
+            if(step === 4) initMemoryGame();
+        }
+
+        function checkQuiz() {
+            const val = document.getElementById('ans1').value.toLowerCase();
+            if(val.includes("jade") || val.includes("kiezha")) {
+                nextStep(3);
+                moveHeart();
+            } else {
+                document.getElementById('error').style.display = 'block';
+            }
+        }
+
+        function moveHeart() {
+            const heart = document.getElementById('moving-heart');
+            const area = document.getElementById('game-area');
+            heart.style.left = Math.random() * (area.clientWidth - 40) + 'px';
+            heart.style.top = Math.random() * (area.clientHeight - 40) + 'px';
+        }
+
+        function catchHeart() {
+            heartScore++;
+            document.getElementById('score').innerText = heartScore;
+            if(heartScore >= 5) nextStep(4);
+            else moveHeart();
+        }
+
+        function initMemoryGame() {
+            const catNumbers = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8];
+            let shuffled = catNumbers.sort(() => Math.random() - 0.5);
+            const grid = document.getElementById('gameGrid');
+            grid.innerHTML = ''; 
+            shuffled.forEach(num => {
+                const card = document.createElement('div');
+                card.classList.add('mem-card');
+                card.dataset.catId = num;
+                const img = document.createElement('img');
+                img.src = `cat${num}.jpg`; 
+                img.style.display = "none";
+                card.appendChild(img);
+                card.onclick = () => flipCard(card);
+                grid.appendChild(card);
+            });
+        }
+
+        function flipCard(card) {
+            if (selectedCards.length < 2 && !card.classList.contains('flipped') && !card.classList.contains('matched')) {
+                card.classList.add('flipped');
+                card.querySelector('img').style.display = "block";
+                selectedCards.push(card);
+                if (selectedCards.length === 2) setTimeout(checkMatch, 500);
+            }
+        }
+
+        function checkMatch() {
+            const [card1, card2] = selectedCards;
+            if (card1.dataset.catId === card2.dataset.catId) {
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                matchedCount += 2;
+                if (matchedCount === 16) { 
+                    setTimeout(() => {
+                        nextStep(5);
+                        startLoading();
+                    }, 800);
+                }
+            } else {
+                card1.classList.remove('flipped');
+                card1.querySelector('img').style.display = "none";
+                card2.classList.remove('flipped');
+                card2.querySelector('img').style.display = "none";
+            }
+            selectedCards = [];
+        }
+
+        function startLoading() {
+            let width = 0;
+            const bar = document.getElementById('bar');
+            const text = document.getElementById('loading-text');
+            const msgs = ["Decoding feelings...", "Saving data...", "Almost there...", "Success!"];
+            const interval = setInterval(() => {
+                if(width >= 100) {
+                    clearInterval(interval);
+                    nextStep(6);
+                } else {
+                    width++;
+                    bar.style.width = width + '%';
+                    if(width % 25 === 0) text.innerText = msgs[Math.floor(width/25)-1];
+                }
+            }, 40);
+        }
+
+        function moveNo() {
+            const btn = document.getElementById('noBtn');
+            btn.style.position = 'fixed';
+            btn.style.left = Math.random() * (window.innerWidth - 100) + 'px';
+            btn.style.top = Math.random() * (window.innerHeight - 50) + 'px';
+        }
+
+        function celebrate() {
+            document.querySelector('.card').innerHTML = `
+                <div class="letter-content">
+                    <p>my dearest kiezha,</p>
+                    <p>I want this to be the fresh start between us. I know I’m not as perfect as people think, and I know I’ve hurt you. We’ve hurt each other so many times, and I truly hope you can forgive me for everything I put you through.</p>
+                    <p>I see the quiet effort you’re putting in, and I see how hard you’re trying to grow. I want you to know how deeply proud I am of the person you are becoming.</p>
+                    <p>I honestly miss the moments when we’d both apologize after every argument. I miss you. I hope you’ll stay by my side until I reach my dreams, because you’re the one who pushes me to be a better person.</p>
+                    <p>Thank you for being such an amazing, my love. ❤️</p>
+                    <p style="text-align:center; font-weight:bold; margin-top:20px;">[ QUEST COMPLETE ]</p>
+                </div>`;
+        }
+    </script>
+</body>
+</html>
